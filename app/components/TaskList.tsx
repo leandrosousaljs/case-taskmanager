@@ -26,7 +26,15 @@ const TaskList = ({ initialPage }: TaskListProps) => {
       },
     ),
     initialData: {
-      pages: [initialPage], // Erro de tipo
+      pages: [
+        {
+          ...initialPage,
+          items: initialPage.items.map((task) => ({
+            ...task,
+            dataCriacao: task.dataCriacao.toISOString(),
+          })),
+        },
+      ],
       pageParams: [null],
     },
   });
@@ -82,7 +90,7 @@ const TaskList = ({ initialPage }: TaskListProps) => {
     <>
       <div className="grid gap-4 sm:grid-cols-1 lg:grid-cols-2">
         {tasks.map((task) => (
-          <TaskItem key={task.id} task={task} /> //Error de tipo em task
+          <TaskItem key={task.id} task={task} />
         ))}
       </div>
       <div ref={observerTarget} className="py-4 text-center">
