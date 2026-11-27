@@ -1,7 +1,9 @@
 'use client';
 
+import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTRPC } from '@/trpc/provider';
+import { cn } from 'cn';
 
 import { Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -27,17 +29,29 @@ const DeleteTaskButton = ({ id }: { id: string }) => {
     }),
   );
 
-  const handleClick = async () => {
-    const confirmDelete = window.confirm('Deseja realmente excluir esta tarefa?');
-    if (!confirmDelete) return;
+  const [confirming, setConfirming] = useState(false);
+
+  const handleClick = () => {
+    if (!confirming) {
+      setConfirming(true);
+      setTimeout(() => setConfirming(false), 3000);
+      return;
+    }
 
     deleteMutation.mutate({ id });
+    setConfirming(false);
   };
 
   return (
-    <Button onClick={handleClick} disabled={deleteMutation.isPending} variant="destructive" size="sm" className="gap-2">
+    <Button
+      onClick={handleClick}
+      disabled={deleteMutation.isPending}
+      variant="destructive"
+      size="sm"
+      className={cn('gap-2', confirming && 'ring-2 ring-destructive ring-offset-2')}
+    >
       <Trash2 className="w-4 h-4" />
-      {deleteMutation.isPending ? 'Excluindo...' : 'Excluir'}
+      {deleteMutation.isPending ? 'Excluindo...' : confirming ? 'Confirmar' : 'Excluir'}
     </Button>
   );
 };
