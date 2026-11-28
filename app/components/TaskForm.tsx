@@ -2,8 +2,9 @@
 
 import React, { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { useTRPC } from '@/trpc/provider';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 
-import { trpcClient } from '@/trpc/client';
 import type { Task } from '@/server/data/taskStore';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -17,9 +18,43 @@ type TaskFormProps = {
 const TaskForm = ({ task }: TaskFormProps) => {
   const [titulo, setTitulo] = useState(task?.titulo ?? '');
   const [descricao, setDescricao] = useState(task?.descricao ?? '');
-  const [isLoading, setIsLoading] = useState(false);
-  const router = useRouter();
   const { showToast } = useToast();
+
+  const router = useRouter();
+  const trpc = useTRPC();
+  const queryClient = useQueryClient();
+
+  const createMutation = useMutation(
+    trpc.task.create.mutationOptions({
+      onSuccess: async () => {
+        await queryClient.invalidateQueries(trpc.task.listPaginated.infiniteQueryFilter({ limit: 10 }));
+
+        showToast('Tarefa criada com sucesso!', 'success');
+        router.push('/');
+      },
+      onError: (error) => {
+        showToast('Ocorreu um erro ao criar a tarefa.', 'error');
+        console.error('Erro ao criar a tarefa:', error);
+      },
+    }),
+  );
+
+  const updateMutation = useMutation(
+    trpc.task.update.mutationOptions({
+      onSuccess: async () => {
+        await queryClient.invalidateQueries(trpc.task.listPaginated.infiniteQueryFilter({ limit: 10 }));
+
+        showToast('Tarefa atualizada com sucesso!', 'success');
+        router.push('/');
+      },
+      onError: (error) => {
+        showToast('Ocorreu um erro ao atualizar a tarefa.', 'error');
+        console.error('Erro ao atualizar a tarefa:', error);
+      },
+    }),
+  );
+
+  const isLoading = createMutation.isPending || updateMutation.isPending;
 
   useEffect(() => {
     setTitulo(task?.titulo ?? '');
@@ -34,30 +69,15 @@ const TaskForm = ({ task }: TaskFormProps) => {
       return;
     }
 
-    setIsLoading(true);
+    const input = {
+      titulo: titulo.trim(),
+      descricao: descricao.trim(),
+    };
 
-    try {
-      if (task) {
-        await trpcClient.task.update.mutate({
-          id: task.id,
-          titulo: titulo.trim(),
-          descricao: descricao.trim(),
-        });
-        showToast('Tarefa atualizada com sucesso!', 'success');
-      } else {
-        await trpcClient.task.create.mutate({
-          titulo: titulo.trim(),
-          descricao: descricao.trim(),
-        });
-        showToast('Tarefa criada com sucesso!', 'success');
-      }
-
-      router.push('/');
-    } catch (error) {
-      showToast(task ? 'Erro ao atualizar a tarefa.' : 'Erro ao criar a tarefa.', 'error');
-      console.error(task ? 'Erro ao atualizar a tarefa:' : 'Erro ao criar a tarefa:', error);
-    } finally {
-      setIsLoading(false);
+    if (task) {
+      updateMutation.mutate({ id: task.id, ...input });
+    } else {
+      createMutation.mutate(input);
     }
   };
 

@@ -4,13 +4,14 @@ import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTRPC } from '@/trpc/provider';
 import { cn } from 'cn';
-
 import { Trash2 } from 'lucide-react';
+
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/components/ui/toast';
 
 const DeleteTaskButton = ({ id }: { id: string }) => {
   const { showToast } = useToast();
+  const [confirming, setConfirming] = useState(false);
 
   const trpc = useTRPC();
   const queryClient = useQueryClient();
@@ -28,8 +29,6 @@ const DeleteTaskButton = ({ id }: { id: string }) => {
       },
     }),
   );
-
-  const [confirming, setConfirming] = useState(false);
 
   const handleClick = () => {
     if (!confirming) {
