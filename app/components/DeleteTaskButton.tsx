@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { useTRPC } from '@/trpc/provider';
+import { useTRPC } from '@/trpc/Provider';
 import { cn } from 'cn';
 import { Trash2 } from 'lucide-react';
 

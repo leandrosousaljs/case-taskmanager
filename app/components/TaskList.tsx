@@ -2,7 +2,7 @@
 
 import { useEffect, useRef } from 'react';
 import { createCallerInstance } from '@/server/api/root';
-import { useTRPC } from '@/trpc/provider';
+import { useTRPC } from '@/trpc/Provider';
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { Inbox } from 'lucide-react';
 

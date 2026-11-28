@@ -3,7 +3,7 @@ import { Geist } from 'next/font/google';
 import { Toaster } from 'sonner';
 import './globals.css';
 import { cn } from '@/lib/utils';
-import { TRPCReactProvider } from '@/trpc/provider';
+import { TRPCReactProvider } from '@/trpc/Provider';
 
 const geist = Geist({ subsets: ['latin'], variable: '--font-sans' });
 

@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { useTRPC } from '@/trpc/provider';
+import { useTRPC } from '@/trpc/Provider';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 
 import type { Task } from '@/server/data/taskStore';
@@ -61,7 +61,7 @@ const TaskForm = ({ task }: TaskFormProps) => {
     setDescricao(task?.descricao ?? '');
   }, [task?.id]);
 
-  const handleSubmit = async (e: React.SubmitEvent<HTMLFormElement>) => {
+  const handleSubmit = (e: React.SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
 
     if (!titulo.trim()) {
