@@ -1,39 +1,56 @@
 'use client';
 
 import { useState } from 'react';
-import { useRouter } from 'next/navigation';
-import { trpcClient } from '@/trpc/client';
-import { Button } from '@/components/ui/button';
-import { useToast } from '@/components/ui/toast';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useTRPC } from '@/trpc/Provider';
+import { cn } from 'cn';
 import { Trash2 } from 'lucide-react';
 
+import { Button } from '@/components/ui/button';
+import { useToast } from '@/components/ui/toast';
+
 const DeleteTaskButton = ({ id }: { id: string }) => {
-  const [isLoading, setIsLoading] = useState(false);
-  const router = useRouter();
   const { showToast } = useToast();
+  const [confirming, setConfirming] = useState(false);
 
-  const handleClick = async () => {
-    const confirmDelete = window.confirm('Deseja realmente excluir esta tarefa?');
-    if (!confirmDelete) return;
+  const trpc = useTRPC();
+  const queryClient = useQueryClient();
 
-    setIsLoading(true);
+  const deleteMutation = useMutation(
+    trpc.task.delete.mutationOptions({
+      onSuccess: async () => {
+        await queryClient.invalidateQueries(trpc.task.listPaginated.infiniteQueryFilter({ limit: 10 }));
 
-    try {
-      await trpcClient.task.delete.mutate({ id });
-      showToast('Tarefa excluída com sucesso!', 'success');
-      router.refresh();
-    } catch (error) {
-      showToast('Ocorreu um erro ao excluir a tarefa.', 'error');
-      console.error('Erro ao excluir a tarefa:', error);
-    } finally {
-      setIsLoading(false);
+        showToast('Tarefa excluída com sucesso!', 'success');
+      },
+      onError: (error) => {
+        showToast('Ocorreu um erro ao excluir a tarefa.', 'error');
+        console.error('Erro ao excluir a tarefa:', error);
+      },
+    }),
+  );
+
+  const handleClick = () => {
+    if (!confirming) {
+      setConfirming(true);
+      setTimeout(() => setConfirming(false), 3000);
+      return;
     }
+
+    deleteMutation.mutate({ id });
+    setConfirming(false);
   };
 
   return (
-    <Button onClick={handleClick} disabled={isLoading} variant="destructive" size="sm" className="gap-2">
+    <Button
+      onClick={handleClick}
+      disabled={deleteMutation.isPending}
+      variant="destructive"
+      size="sm"
+      className={cn('gap-2', confirming && 'ring-2 ring-destructive ring-offset-2')}
+    >
       <Trash2 className="w-4 h-4" />
-      {isLoading ? 'Excluindo...' : 'Excluir'}
+      {deleteMutation.isPending ? 'Excluindo...' : confirming ? 'Confirmar' : 'Excluir'}
     </Button>
   );
 };

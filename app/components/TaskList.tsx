@@ -1,83 +1,76 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
-import type { Task } from '@/server/data/taskStore';
-import TaskItem from './TaskItem';
+import { useEffect, useRef } from 'react';
+import { createCallerInstance } from '@/server/api/root';
+import { useTRPC } from '@/trpc/Provider';
+import { useInfiniteQuery } from '@tanstack/react-query';
 import { Inbox } from 'lucide-react';
+
 import { useToast } from '@/components/ui/toast';
-import { trpcClient } from '@/trpc/client';
 import { Spinner } from '@/components/ui/spinner';
+import TaskItem from './TaskItem';
 
 type TaskListProps = {
-  initialTasks: Task[];
-  initialOffset: number | null;
-  initialHasMore: boolean;
+  initialPage: Awaited<ReturnType<typeof createCallerInstance.task.listPaginated>>;
 };
 
-const TaskList = ({ initialTasks, initialOffset, initialHasMore }: TaskListProps) => {
-  const [tasks, setTasks] = useState(initialTasks);
-  const [offset, setOffset] = useState(initialOffset);
-  const [hasMore, setHasMore] = useState(initialHasMore);
-  const [isLoading, setIsLoading] = useState(false);
+const TaskList = ({ initialPage }: TaskListProps) => {
+  const trpc = useTRPC();
+
+  const tasksQuery = useInfiniteQuery({
+    ...trpc.task.listPaginated.infiniteQueryOptions(
+      { limit: 10 },
+      {
+        initialCursor: null,
+        getNextPageParam: (lastPage) => lastPage.nextCursor,
+      },
+    ),
+    initialData: {
+      pages: [
+        {
+          ...initialPage,
+          items: initialPage.items.map((task) => ({
+            ...task,
+            dataCriacao: task.dataCriacao.toISOString(),
+          })),
+        },
+      ],
+      pageParams: [null],
+    },
+  });
+
+  const tasks = tasksQuery.data?.pages.flatMap((page) => page.items) ?? [];
+  const isFetchingNextPage = tasksQuery.isFetchingNextPage;
+
   const { showToast } = useToast();
-  const observerTarget = useRef<HTMLDivElement>(null);
-  const isLoadingRef = useRef(false);
 
-  const loadMore = useCallback(async () => {
-    if (!hasMore || isLoadingRef.current || offset === null) return;
-
-    isLoadingRef.current = true;
-    setIsLoading(true);
-
-    try {
-      const response = await trpcClient.task.listPaginated.query({
-        offset,
-        limit: 10,
-      });
-
-      const newTasks = response.items.map((task) => ({
-        ...task,
-        dataCriacao: new Date(task.dataCriacao),
-      }));
-
-      setTasks((prev) => [...prev, ...newTasks]);
-      setOffset(response.nextOffset);
-      setHasMore(response.hasMore);
-    } catch (error) {
-      showToast('Erro ao carregar tarefas.', 'error');
-      console.error('Erro ao carregar tarefas:', error);
-    } finally {
-      isLoadingRef.current = false;
-      setIsLoading(false);
+  useEffect(() => {
+    if (tasksQuery.error) {
+      showToast('Erro ao carregar tarefas', 'error');
+      console.error('Erro ao carregar tarefas:', tasksQuery.error);
     }
-  }, [hasMore, offset, showToast]);
+  }, [tasksQuery.error, showToast]);
+
+  const observerTarget = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const target = observerTarget.current;
 
-    if (!target || !hasMore) return;
+    if (!target || !tasksQuery.hasNextPage) return;
 
     const observer = new IntersectionObserver(
       (entries) => {
-        if (entries[0].isIntersecting) {
-          loadMore();
+        if (entries[0].isIntersecting && !tasksQuery.isFetchingNextPage) {
+          tasksQuery.fetchNextPage();
         }
       },
-      {
-        rootMargin: '200px',
-      },
+      { rootMargin: '200px' },
     );
 
     observer.observe(target);
 
     return () => observer.disconnect();
-  }, [hasMore, loadMore]);
-
-  useEffect(() => {
-    setTasks(initialTasks);
-    setOffset(initialOffset);
-    setHasMore(initialHasMore);
-  }, [initialTasks, initialOffset, initialHasMore]);
+  }, [tasksQuery.hasNextPage, tasksQuery.isFetchingNextPage, tasksQuery.fetchNextPage]);
 
   if (tasks.length === 0) {
     return (
@@ -97,13 +90,11 @@ const TaskList = ({ initialTasks, initialOffset, initialHasMore }: TaskListProps
     <>
       <div className="grid gap-4 sm:grid-cols-1 lg:grid-cols-2">
         {tasks.map((task) => (
-          <>
-            <TaskItem key={task.id} task={task} />
-          </>
+          <TaskItem key={task.id} task={task} />
         ))}
       </div>
       <div ref={observerTarget} className="py-4 text-center">
-        {isLoading && (
+        {isFetchingNextPage && (
           <div className="flex justify-center py-4">
             <Spinner className="size-6" />
           </div>

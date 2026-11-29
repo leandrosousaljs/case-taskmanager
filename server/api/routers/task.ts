@@ -8,20 +8,20 @@ export const taskRouter = router({
   listPaginated: publicProcedure
     .input(
       z.object({
-        offset: z.number().int().min(0).default(0),
+        cursor: z.number().int().min(0).nullish(),
         limit: z.number().int().min(1).max(50).default(10),
       }),
     )
     .query(({ input }) => {
-      const items = tasks.slice(input.offset, input.offset + input.limit);
+      const offset = input.cursor ?? 0;
 
-      const nextOffset = input.offset + items.length;
-      const hasMore = nextOffset < tasks.length;
+      const items = tasks.slice(offset, offset + input.limit);
+
+      const nextCursor = offset + items.length < tasks.length ? offset + items.length : null;
 
       return {
         items,
-        nextOffset: hasMore ? nextOffset : null,
-        hasMore,
+        nextCursor,
       };
     }),
 
