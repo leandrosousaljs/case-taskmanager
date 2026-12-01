@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Pencil } from 'lucide-react';
 
 const TaskItem = ({ task }: { task: Omit<Task, 'createdAt'> & { createdAt: string } }) => {
-  const formatedDate = new Date(task.createdAt).toLocaleDateString('pt-BR');
+  const formattedDate = new Date(task.createdAt).toLocaleDateString('pt-BR');
 
   return (
     <Card className="overflow-hidden border-l-4 border-l-amber-500 hover:shadow-md transition-shadow">
@@ -16,7 +16,7 @@ const TaskItem = ({ task }: { task: Omit<Task, 'createdAt'> & { createdAt: strin
         <div className="flex items-start justify-between gap-4 mb-3">
           <h3 className="font-semibold text-lg text-foreground leading-tight flex-1">{task.title}</h3>
           <Badge variant="secondary" className="shrink-0">
-            {formatedDate}
+            {formattedDate}
           </Badge>
         </div>
 
