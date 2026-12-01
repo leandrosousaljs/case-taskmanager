@@ -31,7 +31,7 @@ const TaskList = ({ initialPage }: TaskListProps) => {
           ...initialPage,
           items: initialPage.items.map((task) => ({
             ...task,
-            dataCriacao: task.dataCriacao.toISOString(),
+            createdAt: task.createdAt.toISOString(),
           })),
         },
       ],

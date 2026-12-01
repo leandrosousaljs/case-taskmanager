@@ -47,16 +47,16 @@ export const taskRouter = router({
   create: publicProcedure
     .input(
       z.object({
-        titulo: z.string().trim().min(1, 'O título é obrigatório'),
-        descricao: z.string().trim().optional(),
+        title: z.string().trim().min(1, 'O título é obrigatório'),
+        description: z.string().trim().optional(),
       }),
     )
     .mutation(({ input }) => {
       const newTask = {
         id: crypto.randomUUID(),
-        titulo: input.titulo,
-        descricao: input.descricao,
-        dataCriacao: new Date(),
+        title: input.title,
+        description: input.description,
+        createdAt: new Date(),
       };
 
       tasks.unshift(newTask);
@@ -68,8 +68,8 @@ export const taskRouter = router({
     .input(
       z.object({
         id: z.string(),
-        titulo: z.string().trim().min(1, 'O título é obrigatório'),
-        descricao: z.string().trim().optional(),
+        title: z.string().trim().min(1, 'O título é obrigatório'),
+        description: z.string().trim().optional(),
       }),
     )
     .mutation(({ input }) => {
@@ -82,8 +82,8 @@ export const taskRouter = router({
         });
       }
 
-      task.titulo = input.titulo;
-      task.descricao = input.descricao;
+      task.title = input.title;
+      task.description = input.description;
 
       return task;
     }),
