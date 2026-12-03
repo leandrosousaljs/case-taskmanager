@@ -6,26 +6,21 @@ if (!DB_URI) {
   throw new Error('Please define the MONGODB_URI environment variable inside .env.local');
 }
 
-const cached = globalThis as typeof globalThis & {
-  mongoose?: typeof mongoose;
+const globalForMongoose = globalThis as typeof globalThis & {
   mongoosePromise?: Promise<typeof mongoose>;
 };
 
-export const connectToDatabase = async () => {
-  try {
-    if (cached.mongoose) {
-      return cached.mongoose;
-    }
-
-    if (!cached.mongoosePromise) {
-      cached.mongoosePromise = mongoose.connect(DB_URI);
-    }
-
-    cached.mongoose = await cached.mongoosePromise;
-    console.log('Connected to database');
-  } catch (error) {
-    console.error('Error connecting to database:', error);
+const connectToDatabase = async () => {
+  if (!globalForMongoose.mongoosePromise) {
+    globalForMongoose.mongoosePromise = mongoose.connect(DB_URI);
   }
 
-  return cached.mongoose;
+  try {
+    return await globalForMongoose.mongoosePromise;
+  } catch (error) {
+    globalForMongoose.mongoosePromise = undefined;
+    console.error('Error connecting to database:', error);
+  }
 };
+
+export default connectToDatabase;
